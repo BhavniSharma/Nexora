@@ -76,16 +76,6 @@ function buildMonotoneAreaPath(points, xFn, yFn, baselineY) {
   return `${splineLine} L ${lastX} ${baselineY} L ${firstX} ${baselineY} Z`;
 }
 
-const TIME_RANGES = [
-  { value: "15m", label: "Last 15 minutes" },
-  { value: "30m", label: "Last 30 minutes" },
-  { value: "1h", label: "Last 1 hour" },
-  { value: "6h", label: "Last 6 hours" },
-  { value: "12h", label: "Last 12 hours" },
-  { value: "24h", label: "Last 24 hours" },
-  { value: "7d", label: "Last 7 days" },
-];
-
 function SplineAreaChartCard({
   title,
   currentData = [],
@@ -591,36 +581,6 @@ export default function ServerMetricsDashboard({
         <div className="server-metrics-title">
           <Icon name="monitor" size={17} />
           <span>SERVER METRICS</span>
-        </div>
-
-        <div className="server-metrics-controls">
-          <button
-            type="button"
-            className={`server-ctrl-btn ${compareEnabled ? "active" : ""}`}
-            onClick={() => {}}
-            disabled
-            title="Comparison controlled from dashboard filters"
-          >
-            <Icon name="compare" size={15} />
-            <span>Compare</span>
-          </button>
-
-          <div className="server-time-dropdown">
-            <Icon name="clock" size={15} />
-            <select
-              value={timeRange}
-              onChange={() => {}}
-              disabled
-              aria-label="Timeframe (controlled from dashboard)"
-            >
-              {TIME_RANGES.map((r) => (
-                <option key={r.value} value={r.value} selected={r.value === timeRange}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-            <Icon name="down" size={13} />
-          </div>
         </div>
       </div>
 

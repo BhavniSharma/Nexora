@@ -168,7 +168,7 @@ export default function IncidentsPage() {
         title="Incidents"
         subtitle="View, investigate, and resolve active and historical incidents across your infrastructure."
         actions={[
-          { label: "Refresh", icon: "refresh-cw", onClick: handleRefresh, disabled: refreshing },
+          { label: "Refresh", onClick: handleRefresh, disabled: refreshing },
         ]}
         breadcrumbs={[{ label: "Incidents", href: "/incidents" }]}
       />

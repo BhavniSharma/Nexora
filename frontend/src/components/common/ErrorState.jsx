@@ -13,10 +13,9 @@ export default function ErrorState({
       <h3>{title}</h3>
       <p>{message}</p>
       {onRetry && (
-        <button className="btn-primary" onClick={onRetry}>
-          <Icon name="refresh-cw" size={16} />
-          <span>{retryLabel}</span>
-        </button>
+          <button className="btn-primary" onClick={onRetry}>
+            <span>{retryLabel}</span>
+          </button>
       )}
     </div>
   );

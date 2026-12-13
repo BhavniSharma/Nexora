@@ -4,14 +4,14 @@ export default function RefreshButton({ onClick, disabled, lastSyncTime, ariaLab
   return (
     <div className="refresh-control">
       <button
-        className="refresh-btn"
+        type="button"
+        className="btn-secondary"
         onClick={onClick}
         disabled={disabled}
         aria-label={ariaLabel}
         title="Refresh now"
       >
-        <Icon name="refresh-cw" size={18} />
-        <span className="sr-only">Refresh</span>
+        Refresh
       </button>
       {lastSyncTime && (
         <span className="last-sync" title="Last successful sync">

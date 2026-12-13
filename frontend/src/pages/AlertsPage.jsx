@@ -63,7 +63,7 @@ export default function AlertsPage() {
         title="Alerts"
         subtitle="Monitor and manage alert rules, notification channels, and alert history."
         actions={[
-          { label: "Refresh", icon: "refresh-cw", onClick: handleRefresh, disabled: refreshing },
+          { label: "Refresh", onClick: handleRefresh, disabled: refreshing },
         ]}
         breadcrumbs={[{ label: "Alerts", href: "/alerts" }]}
       />

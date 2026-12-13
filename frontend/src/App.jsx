@@ -2,11 +2,12 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import "./App.css";
 
-import Icon from "./components/common/Icon";
 import PlatformFooter from "./components/common/PlatformFooter";
 import ErrorBoundary from "./components/common/ErrorBoundary";
 import Sidebar from "./components/layout/Sidebar";
 import Topbar from "./components/layout/Topbar";
+import FilterToolbar from "./components/common/FilterToolbar";
+import SimulationModal from "./components/common/SimulationModal";
 import StatGrid from "./components/dashboard/StatGrid";
 import TriGrid from "./components/dashboard/TriGrid";
 import ServerMetricsDashboard from "./components/charts/ServerMetricsDashboard";
@@ -24,6 +25,7 @@ import {
   getInstances,
   postRecommendRemediation,
   postResolveIncident,
+  postSimulateSpike,
 } from "./services/api";
 
 import InfrastructurePage from "./pages/InfrastructurePage";
@@ -64,16 +66,6 @@ const METRIC_CARDS = [
   },
 ];
 
-const TIME_RANGES = [
-  { value: "15m", label: "Last 15 minutes" },
-  { value: "30m", label: "Last 30 minutes" },
-  { value: "1h", label: "Last 1 hour" },
-  { value: "6h", label: "Last 6 hours" },
-  { value: "12h", label: "Last 12 hours" },
-  { value: "24h", label: "Last 24 hours" },
-  { value: "7d", label: "Last 7 days" },
-];
-
 export default function App() {
   const [metrics, setMetrics] = useState(null);
   const [incidents, setIncidents] = useState([]);
@@ -93,6 +85,8 @@ export default function App() {
   const [actionError, setActionError] = useState("");
   const [lastSuccessfulFetch, setLastSuccessfulFetch] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [simulationOpen, setSimulationOpen] = useState(false);
+  const [simulating, setSimulating] = useState(false);
 
   const [instances, setInstances] = useState([]);
   const [instanceId, setInstanceId] = useState("ALL");
@@ -154,6 +148,19 @@ export default function App() {
     fetchInstances();
     setRefreshing(false);
   }, [fetchData, fetchInstances]);
+
+  const handleSimulateCpuSpike = useCallback(async (metric, value, reason) => {
+    setSimulating(true);
+    try {
+      await postSimulateSpike(metric, value, reason);
+      await fetchData();
+      setSimulationOpen(false);
+    } catch {
+      setActionError("Failed to simulate spike. Backend may be unavailable.");
+    } finally {
+      setSimulating(false);
+    }
+  }, [fetchData]);
 
   const handleRegionChange = useCallback((region) => {
     setSelectedRegion(region);
@@ -448,117 +455,28 @@ export default function App() {
               <strong>{timeLabel}</strong>
             </div>
             <div className="sync-indicator" title="Last successful data synchronization">
-              <Icon name="refresh-cw" size={16} />
               <span>Last sync: {lastSyncLabel}</span>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="resource-filters" aria-labelledby="filters-heading">
-        <h2 id="filters-heading" className="sr-only">Resource Filters</h2>
-        <div className="filters-row">
-          <div className="filter-group">
-            <label htmlFor="instance-select" className="filter-label">Select Instance</label>
-            <div className="select-wrapper">
-              <select
-                id="instance-select"
-                value={instanceId}
-                onChange={(event) => setInstanceId(event.target.value)}
-                aria-label="Choose instance"
-                disabled={instances.length === 0}
-              >
-                <option value="ALL">All Instances ({totalInstances})</option>
-                {instances.map((inst) => (
-                  <option key={inst.id} value={inst.id}>
-                    {inst.name || inst.id} — {inst.region} ({inst.instance_type}) [{inst.state}]
-                  </option>
-                ))}
-              </select>
-              <Icon name="chevron-down" size={16} className="select-arrow" aria-hidden="true" />
-            </div>
-          </div>
-
-          <div className="filter-group">
-            <label htmlFor="region-select" className="filter-label">AWS Region</label>
-            <div className="select-wrapper">
-              <select
-                id="region-select"
-                value={selectedRegion}
-                onChange={(event) => handleRegionChange(event.target.value)}
-                aria-label="Choose AWS region"
-              >
-                <option value="us-east-1">US East (N. Virginia)</option>
-                <option value="us-west-2">US West (Oregon)</option>
-                <option value="eu-west-1">EU (Ireland)</option>
-                <option value="ap-south-1">Asia Pacific (Mumbai)</option>
-                <option value="ap-southeast-1">Asia Pacific (Singapore)</option>
-              </select>
-              <Icon name="chevron-down" size={16} className="select-arrow" aria-hidden="true" />
-            </div>
-          </div>
-
-          <div className="filter-group">
-            <label htmlFor="state-filter" className="filter-label">Instance State</label>
-            <div className="select-wrapper">
-              <select
-                id="state-filter"
-                aria-label="Filter by instance state"
-                defaultValue="all"
-              >
-                <option value="all">All States</option>
-                <option value="running">Running</option>
-                <option value="stopped">Stopped</option>
-                <option value="terminated">Terminated</option>
-              </select>
-              <Icon name="chevron-down" size={16} className="select-arrow" aria-hidden="true" />
-            </div>
-          </div>
-
-          <div className="filter-group">
-            <label htmlFor="time-range" className="filter-label">Time Range</label>
-            <div className="select-wrapper">
-              <select
-                id="time-range"
-                value={timeRange}
-                onChange={(event) => setTimeRange(event.target.value)}
-                aria-label="Choose time range"
-              >
-                {TIME_RANGES.map((r) => (
-                  <option key={r.value} value={r.value}>{r.label}</option>
-                ))}
-              </select>
-              <Icon name="chevron-down" size={16} className="select-arrow" aria-hidden="true" />
-            </div>
-          </div>
-
-          <div className="filter-group checkbox-group">
-            <label className="checkbox-label">
-              <input
-                type="checkbox"
-                checked={compareEnabled}
-                onChange={(e) => setCompareEnabled(e.target.checked)}
-                aria-label="Enable comparison with previous period"
-              />
-              <span className="checkmark" aria-hidden="true" />
-              Compare
-            </label>
-          </div>
-
-          <div className="filter-group">
-            <button
-              type="button"
-              className="refresh-btn-primary"
-              onClick={handleRefresh}
-              disabled={refreshing}
-              aria-label="Refresh data and trigger discovery"
-            >
-              <Icon name={refreshing ? "loader" : "refresh-cw"} size={18} spin={refreshing} />
-              <span>{refreshing ? "Refreshing…" : "Refresh"}</span>
-            </button>
-          </div>
-        </div>
-      </section>
+      <FilterToolbar
+        instanceId={instanceId}
+        instances={instances}
+        onInstanceChange={(value) => setInstanceId(value)}
+        selectedRegion={selectedRegion}
+        onRegionChange={handleRegionChange}
+        timeRange={timeRange}
+        onTimeRangeChange={(value) => setTimeRange(value)}
+        compareEnabled={compareEnabled}
+        onCompareToggle={(value) => setCompareEnabled(value)}
+        instanceState="all"
+        onInstanceStateChange={() => {}}
+        onRefresh={handleRefresh}
+        refreshing={refreshing}
+        onSimulateCpuSpike={() => setSimulationOpen(true)}
+      />
 
       <ServerMetricsDashboard
         activeIncidentCount={incidents.length}
@@ -611,6 +529,13 @@ export default function App() {
         timelineLoading={timelineLoading}
         timelineErrors={timelineErrors}
         onFetchTimeline={fetchTimeline}
+      />
+
+      <SimulationModal
+        isOpen={simulationOpen}
+        onClose={() => setSimulationOpen(false)}
+        onSimulate={handleSimulateCpuSpike}
+        loading={simulating}
       />
     </>
   );

@@ -35,7 +35,6 @@ export default class ErrorBoundary extends Component {
             className="btn-primary"
             onClick={() => this.setState({ hasError: false, error: null, errorInfo: null })}
           >
-            <Icon name="refresh-cw" size={16} />
             Try Again
           </button>
         </div>

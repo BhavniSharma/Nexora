@@ -105,7 +105,7 @@ export default function HistoryPage() {
         title="History"
         subtitle="Review past incidents, their resolution status, and associated audit trails."
         actions={[
-          { label: "Refresh", icon: "refresh-cw", onClick: handleRefresh, disabled: refreshing },
+          { label: "Refresh", onClick: handleRefresh, disabled: refreshing },
           { label: "Discover", icon: "box", onClick: handleTriggerDiscovery, variant: "secondary" },
         ]}
         breadcrumbs={[{ label: "History", href: "/history" }]}

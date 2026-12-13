@@ -8,11 +8,9 @@ export default function Topbar({
   incidentCount = 0,
   onSearch,
   onRegionChange,
-  onRefresh,
   selectedRegion,
   awsConnected,
   telemetryStatus,
-  lastSyncTime,
   timezone,
 }) {
   const navigate = useNavigate();
@@ -117,26 +115,7 @@ export default function Topbar({
       </div>
 
       <div className="topbar-right">
-        <div className="refresh-control">
-          <button
-            className="refresh-btn"
-            onClick={onRefresh}
-            aria-label="Refresh dashboard"
-            title="Refresh now"
-          >
-            <Icon name="refresh-cw" size={18} />
-            <span className="sr-only">Refresh</span>
-          </button>
-          {lastSyncTime && (
-            <span className="last-sync" title="Last successful sync">
-              <Icon name="clock" size={12} />
-              <span>Last sync: {lastSyncTime}</span>
-            </span>
-          )}
-        </div>
-
         <div className="timezone-display" title={`Timezone: ${timezone}`}>
-          <Icon name="globe" size={14} />
           <span>{timezone}</span>
         </div>
 

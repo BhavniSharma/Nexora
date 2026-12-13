@@ -192,7 +192,6 @@ export default function IncidentDetails({
             onClick={() => onFetchEvidence?.(incident.id)}
             disabled={evidenceLoading}
           >
-            <Icon name="refresh-cw" size={16} />
             <span>Refresh Evidence</span>
           </button>
         </div>

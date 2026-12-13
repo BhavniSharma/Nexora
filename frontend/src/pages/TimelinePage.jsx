@@ -105,7 +105,7 @@ export default function TimelinePage() {
         title="Timeline"
         subtitle="View recorded detection, diagnosis, remediation audit, and recovery events from incident history."
         actions={[
-          { label: "Refresh", icon: "refresh-cw", onClick: handleRefresh, disabled: refreshing },
+          { label: "Refresh", onClick: handleRefresh, disabled: refreshing },
           { label: "Discover", icon: "box", onClick: handleTriggerDiscovery, variant: "secondary" },
         ]}
         breadcrumbs={[{ label: "Timeline", href: "/timeline" }]}
@@ -188,7 +188,7 @@ export default function TimelinePage() {
                           <div className="error-inline">
                             <p className="error">{timelineErrors[incident.id]}</p>
                             <button className="btn-secondary" onClick={() => fetchTimeline(incident.id)}>
-                              <Icon name="refresh-cw" size={14} /> Retry
+                              Retry
                             </button>
                           </div>
                         ) : !events ? (

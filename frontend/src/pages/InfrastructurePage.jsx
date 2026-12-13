@@ -121,7 +121,7 @@ export default function InfrastructurePage() {
         title="Infrastructure"
         subtitle="View and manage your EC2 instances, monitor resource utilization, and track instance health."
         actions={[
-          { label: "Refresh", icon: "refresh-cw", onClick: handleRefresh, disabled: refreshing },
+          { label: "Refresh", onClick: handleRefresh, disabled: refreshing },
           { label: "Discover Instances", icon: "box", onClick: handleTriggerDiscovery, variant: "secondary" },
         ]}
         breadcrumbs={[{ label: "Infrastructure", href: "/infrastructure" }]}
