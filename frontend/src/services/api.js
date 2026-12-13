@@ -1,9 +1,21 @@
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8003";
 
-export async function getMetrics(instanceId = "ALL") {
-  const res = await fetch(`${API_URL}/metrics?instance_id=${encodeURIComponent(instanceId)}`);
-  if (!res.ok) throw new Error("Failed to load metrics");
+async function handleResponse(res) {
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.detail || `Request failed: ${res.status}`);
+  }
   return res.json();
+}
+
+export async function getMetrics(instanceId = "ALL", timeRange = "1h", compare = false) {
+  const params = new URLSearchParams({
+    instance_id: instanceId,
+    time_range: timeRange,
+    compare: compare.toString(),
+  });
+  const res = await fetch(`${API_URL}/metrics?${params.toString()}`);
+  return handleResponse(res);
 }
 
 export async function getIncidents(instanceId) {
@@ -11,8 +23,7 @@ export async function getIncidents(instanceId) {
     ? `${API_URL}/incidents?instance_id=${encodeURIComponent(instanceId)}`
     : `${API_URL}/incidents`;
   const res = await fetch(url);
-  if (!res.ok) throw new Error("Failed to load active incidents");
-  return res.json();
+  return handleResponse(res);
 }
 
 export async function getIncidentHistory(instanceId) {
@@ -20,53 +31,47 @@ export async function getIncidentHistory(instanceId) {
     ? `${API_URL}/incidents/history?instance_id=${encodeURIComponent(instanceId)}`
     : `${API_URL}/incidents/history`;
   const res = await fetch(url);
-  if (!res.ok) throw new Error("Failed to load incident history");
-  return res.json();
+  return handleResponse(res);
 }
 
 export async function getInstances() {
-  const res = await fetch(`${API_URL}/instances`);
-  if (!res.ok) throw new Error("Failed to load instances");
-  return res.json();
+  const res = await fetch(`${API_URL}/discovery/status`);
+  const data = await handleResponse(res);
+  return { instances: data.instances || [] };
+}
+
+export async function triggerDiscovery() {
+  const res = await fetch(`${API_URL}/discovery/trigger`, { method: "POST" });
+  return handleResponse(res);
 }
 
 export async function getTimeline(incidentId) {
   const res = await fetch(`${API_URL}/incidents/${incidentId}/timeline`);
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.detail || "Failed to load timeline");
-  return data;
+  return handleResponse(res);
 }
 
 export async function getRemediationAudit(incidentId) {
   const res = await fetch(`${API_URL}/incidents/${incidentId}/remediation/audit`);
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.detail || "Failed to load remediation audit");
-  return data;
+  return handleResponse(res);
 }
 
 export async function getProcessEvidence(incidentId) {
   const res = await fetch(`${API_URL}/incidents/${incidentId}/diagnosis/evidence`);
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.detail || "Failed to load process evidence");
-  return data;
+  return handleResponse(res);
 }
 
 export async function postRecommendRemediation(incidentId) {
   const res = await fetch(`${API_URL}/incidents/${incidentId}/remediation/recommend`, {
     method: "POST",
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.detail || "Failed to generate recommendation");
-  return data;
+  return handleResponse(res);
 }
 
 export async function postResolveIncident(incidentId) {
   const res = await fetch(`${API_URL}/incidents/${incidentId}/resolve`, {
     method: "POST",
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.detail || "Failed to resolve incident");
-  return data;
+  return handleResponse(res);
 }
 
 export async function postSimulateSpike(
@@ -79,7 +84,32 @@ export async function postSimulateSpike(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ metric, value, reason }),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.detail || "Failed to trigger simulated spike");
-  return data;
+  return handleResponse(res);
+}
+
+// New health check endpoints
+export async function checkAWSHealth() {
+  const res = await fetch(`${API_URL}/health/aws`);
+  return handleResponse(res);
+}
+
+export async function checkTelemetryHealth(instanceId = null) {
+  const params = instanceId ? `?instance_id=${encodeURIComponent(instanceId)}` : "";
+  const res = await fetch(`${API_URL}/health/telemetry${params}`);
+  return handleResponse(res);
+}
+
+export async function checkAPIHealth() {
+  const res = await fetch(`${API_URL}/health`);
+  return handleResponse(res);
+}
+
+export async function checkAPIReadiness() {
+  const res = await fetch(`${API_URL}/health/ready`);
+  return handleResponse(res);
+}
+
+export async function getAvailableMetrics(instanceId) {
+  const res = await fetch(`${API_URL}/metrics/available?instance_id=${encodeURIComponent(instanceId)}`);
+  return handleResponse(res);
 }

@@ -79,6 +79,30 @@ def init_db():
             )
         """)
 
+        # EC2 Instances table for dynamic discovery
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS ec2_instances (
+                id TEXT PRIMARY KEY,
+                name TEXT,
+                region TEXT NOT NULL,
+                zone TEXT NOT NULL,
+                instance_type TEXT NOT NULL,
+                state TEXT NOT NULL,
+                private_ip TEXT,
+                public_ip TEXT,
+                platform TEXT,
+                architecture TEXT,
+                launch_time TEXT,
+                vpc_id TEXT,
+                subnet_id TEXT,
+                security_groups TEXT,
+                tags TEXT,
+                discovered_at TEXT NOT NULL,
+                last_seen_at TEXT NOT NULL,
+                is_active INTEGER NOT NULL DEFAULT 1
+            )
+        """)
+
         conn.commit()
 
         # Seed initial data if table is empty
@@ -207,3 +231,85 @@ def seed_initial_data(cursor):
         "Dry-run recommendation created. Manual approval was queued.",
         (now - timedelta(hours=1, minutes=55)).isoformat(),
     ))
+
+
+# EC2 Instance database operations
+def upsert_ec2_instance(instance_data):
+    """Insert or update an EC2 instance in the database."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        now = datetime.now(timezone.utc).isoformat()
+        
+        cursor.execute("""
+            INSERT INTO ec2_instances (
+                id, name, region, zone, instance_type, state, private_ip, public_ip,
+                platform, architecture, launch_time, vpc_id, subnet_id, security_groups,
+                tags, discovered_at, last_seen_at, is_active
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                name=excluded.name,
+                region=excluded.region,
+                zone=excluded.zone,
+                instance_type=excluded.instance_type,
+                state=excluded.state,
+                private_ip=excluded.private_ip,
+                public_ip=excluded.public_ip,
+                platform=excluded.platform,
+                architecture=excluded.architecture,
+                launch_time=excluded.launch_time,
+                vpc_id=excluded.vpc_id,
+                subnet_id=excluded.subnet_id,
+                security_groups=excluded.security_groups,
+                tags=excluded.tags,
+                last_seen_at=excluded.last_seen_at,
+                is_active=excluded.is_active
+        """, (
+            instance_data["id"],
+            instance_data.get("name"),
+            instance_data["region"],
+            instance_data["zone"],
+            instance_data["instance_type"],
+            instance_data["state"],
+            instance_data.get("private_ip"),
+            instance_data.get("public_ip"),
+            instance_data.get("platform"),
+            instance_data.get("architecture"),
+            instance_data.get("launch_time"),
+            instance_data.get("vpc_id"),
+            instance_data.get("subnet_id"),
+            instance_data.get("security_groups"),
+            instance_data.get("tags"),
+            instance_data.get("discovered_at", now),
+            now,
+            instance_data.get("is_active", 1),
+        ))
+        conn.commit()
+
+
+def get_ec2_instances(include_inactive=False):
+    """Get all EC2 instances from the database."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        if include_inactive:
+            cursor.execute("SELECT * FROM ec2_instances ORDER BY name")
+        else:
+            cursor.execute("SELECT * FROM ec2_instances WHERE is_active = 1 ORDER BY name")
+        return [dict(row) for row in cursor.fetchall()]
+
+
+def get_ec2_instance(instance_id):
+    """Get a specific EC2 instance by ID."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM ec2_instances WHERE id = ?", (instance_id,))
+        row = cursor.fetchone()
+        return dict(row) if row else None
+
+
+def mark_ec2_instance_inactive(instance_id):
+    """Mark an EC2 instance as inactive (terminated)."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        now = datetime.now(timezone.utc).isoformat()
+        cursor.execute("UPDATE ec2_instances SET is_active = 0, last_seen_at = ? WHERE id = ?", (now, instance_id))
+        conn.commit()
